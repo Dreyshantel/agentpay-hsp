@@ -1,0 +1,16 @@
+{
+  "chainId": 133,
+  "network": "hskTestnet",
+  "deployer": "0x5072a4077f29c7457b94db1c7fbab9fb9ca63ed3",
+  "deployedAt": "2026-11-27T12:21:56.552Z",
+  "contracts": {
+    "AgentRegistry": {
+      "address": "0xa5baad8e56724ee240fee3ceb47a13125565c64a",
+      "explorer": "https://testnet-explorer.hsk.xyz/address/0xa5baad8e56724ee240fee3ceb47a13125565c64a"
+    },
+    "SettlementLedger": {
+      "address": "0x05bdc7aefa126bb61be6dacfdd7b8a31d18043b6",
+      "explorer": "https://testnet-explorer.hsk.xyz/address/0x05bdc7aefa126bb61be6dacfdd7b8a31d18043b6"
+    }
+  }
+}
