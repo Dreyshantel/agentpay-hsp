@@ -183,6 +183,28 @@ export class PaymentRepository {
     return this.get(id)!;
   }
 
+  /** Updates fields without changing state (e.g. a new HSP status while still polling). */
+  patch(id: string, update: PaymentUpdate, now = new Date()): Payment {
+    const entries = Object.entries(update) as [keyof PaymentUpdate, unknown][];
+    if (entries.length === 0) return this.get(id)!;
+    const sets = entries.map(([key]) => `${COLUMNS[key]} = ?`);
+    const values = entries.map(([key, value]) =>
+      key === 'policy' ? JSON.stringify(value) : (value as string | number | null),
+    );
+    const result = this.db
+      .prepare(`UPDATE payments SET ${sets.join(', ')}, updated_at = ? WHERE id = ?`)
+      .run(...values, now.toISOString(), id);
+    if (result.changes === 0) throw new Error(`Unknown payment: ${id}`);
+    return this.get(id)!;
+  }
+
+  /** The most recent event that moved this payment into `state`, if any. */
+  latestEvent(paymentId: string, state: PaymentState): PaymentEvent | undefined {
+    return this.events(paymentId)
+      .filter((event) => event.toState === state)
+      .at(-1);
+  }
+
   events(paymentId: string): PaymentEvent[] {
     return this.db
       .prepare('SELECT * FROM payment_events WHERE payment_id = ? ORDER BY id')
