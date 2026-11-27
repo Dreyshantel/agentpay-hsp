@@ -4,3 +4,6 @@ coverage
 *.sqlite
 package-lock.json
 docs/evidence
+contracts/artifacts
+contracts/cache
+contracts/types

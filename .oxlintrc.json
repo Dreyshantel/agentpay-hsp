@@ -8,10 +8,40 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "react/react-in-jsx-scope": "off",
-    "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "import/no-unassigned-import": [
+      "warn",
+      {
+        "allow": ["**/*.css"]
+      }
+    ],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "typescript/no-explicit-any": "error",
-    "no-console": ["warn", { "allow": ["warn", "error"] }]
+    "no-console": [
+      "warn",
+      {
+        "allow": ["warn", "error"]
+      }
+    ]
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "**/coverage/**"]
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "contracts/artifacts/**",
+    "contracts/cache/**",
+    "contracts/types/**"
+  ],
+  "overrides": [
+    {
+      "files": ["contracts/scripts/**", "backend/scripts/**"],
+      "rules": {
+        "no-console": "off"
+      }
+    }
+  ]
 }

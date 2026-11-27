@@ -9,6 +9,11 @@ coverage/
 .env.*
 !.env.example
 
+# Hardhat build output
+contracts/artifacts/
+contracts/cache/
+contracts/types/
+
 # Local data
 *.sqlite
 *.sqlite-journal
