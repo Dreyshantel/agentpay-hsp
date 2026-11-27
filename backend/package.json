@@ -8,10 +8,12 @@
     "start": "tsx --env-file-if-exists=../.env src/server.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "hsp:probe": "tsx --env-file-if-exists=../.env scripts/hsp-probe.ts"
   },
   "dependencies": {
     "@agentpay/shared": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "fastify": "^5.12.8",
     "zod": "^4.6.7"
   },
