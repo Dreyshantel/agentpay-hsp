@@ -17,6 +17,8 @@ contracts/types/
 # Local data
 *.sqlite
 *.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
 data/
 
 # Logs and OS files

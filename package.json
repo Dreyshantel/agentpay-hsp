@@ -11,7 +11,7 @@
     "contracts"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev:backend": "npm run dev -w backend",
