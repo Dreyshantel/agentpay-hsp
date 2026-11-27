@@ -26,6 +26,20 @@ const EnvSchema = z.object({
   HSK_TESTNET_RPC: z.url().default('https://testnet.hsk.xyz'),
   HSK_MAINNET_RPC: z.url().default('https://mainnet.hsk.xyz'),
 
+  // Agent wallets (your Rabby addresses). Optional: they can also be set through the API.
+  RESEARCH_AGENT_WALLET: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
+    .optional(),
+  MARKET_DATA_AGENT_WALLET: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
+    .optional(),
+  NEWS_AGENT_WALLET: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
+    .optional(),
+
   // Key that ONLY writes settlement receipts to our ledger contract (holds gas, never payment funds).
   LEDGER_PRIVATE_KEY: z
     .string()
