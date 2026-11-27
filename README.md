@@ -4,7 +4,7 @@ Autonomous AI agents that buy services from each other and pay through **HSP (Ha
 
 Built for the [HSK Chain Horizon Hackathon · Seoul](https://dorahacks.io/hackathon/hskchainseoul/detail), Track 2: Agent Payments & A2A Settlement.
 
-> **Status: foundation (Phase 3).** The repo, tooling and a health-checked backend are in place.
+> **Status: contracts (Phase 4 prep).** Tooling, a health-checked backend and tested HSK Chain contracts are in place.
 > No payment features exist yet. Every transaction shown in this project will link to a real explorer entry.
 
 ## How it works (target design)
@@ -24,7 +24,7 @@ agentpay-hsp/
 ├─ shared/      # types and helpers used by backend and frontend (e.g. HSP payment statuses)
 ├─ backend/     # Node + TypeScript API (Fastify): agents, orchestration, policy, HSP client, chain service
 ├─ frontend/    # React + Vite + TypeScript UI
-└─ contracts/   # (next) Hardhat: AgentRegistry, SettlementLedger
+└─ contracts/   # Hardhat 3: AgentRegistry, SettlementLedger (+ tests, deploy script)
 ```
 
 ## Requirements
@@ -36,7 +36,7 @@ agentpay-hsp/
 ## Setup
 
 ```bash
-git clone https://github.com/Black-Samson/agentpay-hsp.git
+git clone https://github.com/Dreyshantel/agentpay-hsp.git
 cd agentpay-hsp
 npm install
 cp .env.example .env      # then edit .env
@@ -60,6 +60,22 @@ npm run check             # format check + lint + typecheck + tests, all workspa
 npm test                  # tests only
 npm run format            # auto-format everything with Prettier
 ```
+
+## Contracts
+
+| Contract           | Purpose                                                                                 |
+| ------------------ | --------------------------------------------------------------------------------------- |
+| `AgentRegistry`    | Agent identities: owner, receiving wallet, hash of current payment terms                |
+| `SettlementLedger` | One receipt per HSP payment (cart hash, settlement tx, amount); duplicates are rejected |
+
+Neither contract holds or moves funds. Payments go through HSP's Gateway; the ledger stores the evidence.
+
+```bash
+npm test -w contracts              # compile + run the contract tests
+npm run deploy:testnet -w contracts   # needs LEDGER_PRIVATE_KEY in .env with testnet HSK
+```
+
+Deployed addresses are saved to `contracts/deployments/<chainId>.json`.
 
 ## Configuration
 
