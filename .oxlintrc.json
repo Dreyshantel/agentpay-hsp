@@ -11,22 +11,18 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css"]
+        "allow": ["**/*.css", "@fontsource*/**", "@fontsource-variable/*"]
       }
     ],
-    "react/only-export-components": [
-      "warn",
-      {
-        "allowConstantExport": true
-      }
-    ],
+    "react/only-export-components": "off",
     "typescript/no-explicit-any": "error",
     "no-console": [
       "warn",
       {
         "allow": ["warn", "error"]
       }
-    ]
+    ],
+    "oxc/no-async-endpoint-handlers": "off"
   },
   "ignorePatterns": [
     "**/dist/**",
@@ -41,6 +37,12 @@
       "files": ["contracts/scripts/**", "backend/scripts/**"],
       "rules": {
         "no-console": "off"
+      }
+    },
+    {
+      "files": ["frontend/src/lib.tsx"],
+      "rules": {
+        "react/exhaustive-effect-dependencies": "off"
       }
     }
   ]
