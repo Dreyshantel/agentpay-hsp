@@ -1,8 +1,10 @@
 /**
  * Payment statuses returned by HSP's `query_payment` tool, exactly as listed in the
- * HSP Agentic Payment Setup and Execution Guide (revision 2026-10-30).
+ * HSP Agentic Payment Setup and Execution Guide (revision 2026-10-30), plus
+ * `payment-required` (awaiting payer) from HSP's API docs state machine.
  */
 export const HSP_PAYMENT_STATUSES = [
+  'payment-required',
   'payment-submitted',
   'payment-verified',
   'payment-processing',
@@ -28,6 +30,7 @@ export type HspStatusAction = 'keep-polling' | 'stop-success' | 'stop-failure';
  */
 export function hspStatusAction(status: string): HspStatusAction | undefined {
   switch (status) {
+    case 'payment-required':
     case 'payment-submitted':
     case 'payment-verified':
     case 'payment-processing':

@@ -3,6 +3,7 @@ import { hspStatusAction, isHspPaymentStatus } from '../src/index.ts';
 
 describe('hspStatusAction', () => {
   it('keeps polling for in-flight statuses, including recoverable timeouts', () => {
+    expect(hspStatusAction('payment-required')).toBe('keep-polling');
     expect(hspStatusAction('payment-submitted')).toBe('keep-polling');
     expect(hspStatusAction('payment-included')).toBe('keep-polling');
     expect(hspStatusAction('payment-timeout')).toBe('keep-polling');
