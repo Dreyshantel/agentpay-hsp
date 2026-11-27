@@ -19,6 +19,12 @@ import {
   type LedgerWriter,
 } from './chain/ledger.ts';
 import { knownNetworks } from './chain/networks.ts';
+import {
+  createAgentRegistry,
+  RegistryError,
+  registryAddressFromDeployments,
+  type AgentRegistryService,
+} from './chain/registry.ts';
 import type { ReceiptSource } from './chain/verify.ts';
 import { PaymentFlow } from './hsp/payment-flow.ts';
 import { HspService } from './hsp/service.ts';
@@ -43,6 +49,8 @@ export function buildApp(
     hsp?: HspService;
     receipts?: (chainId: number) => ReceiptSource | undefined;
     ledger?: LedgerWriter | null;
+    /** null disables the on-chain seller check. Tests leave it off unless they pass one. */
+    registry?: AgentRegistryService | null;
     startPoller?: boolean;
     chat?: ChatJson | null;
     sellers?: Record<string, (parameter: string | null) => Promise<Delivery>>;
@@ -80,6 +88,17 @@ export function buildApp(
       output: trace.output,
     }),
   );
+  const networks = knownNetworks({
+    sepoliaRpc: config.SEPOLIA_RPC,
+    hskTestnetRpc: config.HSK_TESTNET_RPC,
+    hskMainnetRpc: config.HSK_MAINNET_RPC,
+  });
+  const registry =
+    options.registry === undefined
+      ? config.NODE_ENV === 'test'
+        ? undefined
+        : buildRegistry(config, networks)
+      : (options.registry ?? undefined);
   const orchestrator = new A2AOrchestrator({
     agents,
     payments,
@@ -87,14 +106,9 @@ export function buildApp(
     settings,
     paymentAgent,
     sellers: options.sellers ?? SELLER_HANDLERS,
+    registry,
   });
   registerErrorHandler(app);
-
-  const networks = knownNetworks({
-    sepoliaRpc: config.SEPOLIA_RPC,
-    hskTestnetRpc: config.HSK_TESTNET_RPC,
-    hskMainnetRpc: config.HSK_MAINNET_RPC,
-  });
   const receiptClients = new Map<number, ReceiptSource>();
   const receipts =
     options.receipts ??
@@ -154,6 +168,47 @@ export function buildApp(
     return agents.setWallet(request.params.id, parsed.data.walletAddress);
   });
 
+  /** Each agent's AgentRegistry record compared with what the app publishes. */
+  app.get('/registry', async (_request, reply) => {
+    if (!registry) return reply.code(503).send(registryOff());
+    const statuses = await Promise.all(
+      agents.list().map(async (agent) => {
+        try {
+          return await registry.status(agent, agents.servicesOf(agent.id));
+        } catch (error) {
+          return {
+            agentId: agent.id,
+            error: error instanceof Error ? error.message : String(error),
+          };
+        }
+      }),
+    );
+    return {
+      network: registry.network,
+      address: registry.address,
+      writable: registry.writable,
+      operator: registry.operator,
+      agents: statuses,
+    };
+  });
+
+  /** Registers the agent in AgentRegistry, or updates its wallet and terms on-chain. */
+  app.post<{ Params: { id: string } }>('/agents/:id/register', async (request, reply) => {
+    if (!registry) return reply.code(503).send(registryOff());
+    const agent = agents.get(request.params.id);
+    if (!agent) return reply.code(404).send({ error: 'agent_not_found' });
+    try {
+      const result = await registry.sync(agent, agents.servicesOf(agent.id));
+      const last = result.txHashes.at(-1);
+      if (last) agents.setOnchainTx(agent.id, last);
+      return { ...result, network: registry.network, address: registry.address };
+    } catch (error) {
+      if (error instanceof RegistryError)
+        return reply.code(409).send({ error: 'registry_refused', message: error.message });
+      throw error;
+    }
+  });
+
   app.get('/payments', async () => payments.list());
 
   app.get<{ Params: { id: string } }>('/payments/:id', async (request, reply) => {
@@ -177,6 +232,9 @@ export function buildApp(
     hsp: hsp.status(),
     merchantNameSet: Boolean(config.HSP_MERCHANT_NAME),
     ledger: ledger ? { network: ledger.network, address: ledger.address } : null,
+    registry: registry
+      ? { network: registry.network, address: registry.address, writable: registry.writable }
+      : null,
     ai: describeAi(config, Boolean(chat)),
     paymentOption: settings.paymentOption(),
     networks: [...networks.values()],
@@ -216,6 +274,34 @@ function buildLedger(
     );
   if (!address) return undefined;
   return createLedgerWriter({ network, privateKey: config.LEDGER_PRIVATE_KEY as Hex, address });
+}
+
+/** AgentRegistry on LEDGER_NETWORK: read-only without a key, writable with LEDGER_PRIVATE_KEY. */
+function buildRegistry(
+  config: Config,
+  networks: ReturnType<typeof knownNetworks>,
+): AgentRegistryService | undefined {
+  const chainId = config.LEDGER_NETWORK === 'mainnet' ? 177 : 133;
+  const network = networks.get(chainId)!;
+  const address =
+    (config.AGENT_REGISTRY_ADDRESS as `0x${string}` | undefined) ??
+    registryAddressFromDeployments(
+      resolve(process.cwd(), `../contracts/deployments/${chainId}.json`),
+    );
+  if (!address) return undefined;
+  return createAgentRegistry({
+    network,
+    address,
+    privateKey: config.LEDGER_PRIVATE_KEY as Hex | undefined,
+  });
+}
+
+function registryOff() {
+  return {
+    error: 'registry_not_configured',
+    message:
+      'AgentRegistry is not deployed on this network (contracts/deployments) or not configured',
+  };
 }
 
 /** The AI chat client for the configured provider, or undefined (rule-based fallback). */

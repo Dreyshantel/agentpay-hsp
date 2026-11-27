@@ -135,9 +135,29 @@ export type SystemInfo = {
   hsp: HspStatus;
   merchantNameSet: boolean;
   ledger: { network: Network; address: string } | null;
+  registry: { network: Network; address: string; writable: boolean } | null;
   networks: Network[];
   ai: { provider: string; model: string; enabled: boolean };
   paymentOption: PaymentOption | null;
+};
+
+export type RegistryStatus = {
+  agentId: string;
+  registered?: boolean;
+  inSync?: boolean;
+  onchain?: { owner: string; wallet: string; termsHash: string; active: boolean } | null;
+  expected?: { wallet: string | null; termsHash: string };
+  issues?: string[];
+  /** Set when the chain could not be read for this agent. */
+  error?: string;
+};
+
+export type RegistryInfo = {
+  network: Network;
+  address: string;
+  writable: boolean;
+  operator: string | null;
+  agents: RegistryStatus[];
 };
 
 export type Stats = {
@@ -207,6 +227,9 @@ export const api = {
   agents: () => call<Agent[]>('GET', '/agents'),
   setWallet: (id: string, walletAddress: string) =>
     call<Agent>('PUT', `/agents/${id}/wallet`, { walletAddress }),
+  registry: () => call<RegistryInfo>('GET', '/registry'),
+  registerAgent: (id: string) =>
+    call<{ txHashes: string[]; status: RegistryStatus }>('POST', `/agents/${id}/register`, {}),
   conversations: () => call<Conversation[]>('GET', '/conversations'),
   conversation: (id: string) =>
     call<Omit<Conversation, 'startedAt' | 'lastAt'>>('GET', `/conversations/${id}`),

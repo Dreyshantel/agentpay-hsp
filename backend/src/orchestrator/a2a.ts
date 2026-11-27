@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import type { PaymentAgent } from '../ai/payment-agent.ts';
+import { agentTermsHash, type AgentRegistryService, type SellerCheck } from '../chain/registry.ts';
 import type { Delivery } from '../agents/sellers.ts';
 import type { ActivityRepository } from '../db/activity.ts';
 import type { AgentRepository } from '../db/agents.ts';
@@ -35,6 +36,8 @@ export class A2AOrchestrator {
       settings: SettingsRepository;
       paymentAgent: PaymentAgent;
       sellers: Record<string, (parameter: string | null) => Promise<Delivery>>;
+      /** AgentRegistry on HSK Chain. When set, every seller is checked on-chain before paying. */
+      registry?: Pick<AgentRegistryService, 'checkSeller'>;
       now?: () => Date;
     },
   ) {}
@@ -109,6 +112,12 @@ export class A2AOrchestrator {
     );
     const expiresAt = new Date(now.getTime() + offerMinutes * 60_000).toISOString();
     const termsHash = createHash('sha256').update(JSON.stringify(service.terms)).digest('hex');
+    const sellerServices = agents.servicesOf(seller.id);
+    // The seller's whole published terms, as registered in AgentRegistry.
+    const publishedTermsHash = agentTermsHash(sellerServices);
+    const registryCheck = this.deps.registry
+      ? await this.deps.registry.checkSeller(seller, sellerServices, seller.walletAddress)
+      : undefined;
     activity.addMessage({
       conversationId,
       fromAgentId: seller.id,
@@ -120,6 +129,8 @@ export class A2AOrchestrator {
         payTo: seller.walletAddress,
         expiresAt,
         termsHash,
+        publishedTermsHash,
+        registry: registryCheck ?? null,
       },
     });
 
@@ -137,7 +148,14 @@ export class A2AOrchestrator {
       payment.id,
       'TERMS_RECEIVED',
       { payTo: seller.walletAddress },
-      { terms: service.terms, termsHash, expiresAt, parameter: match.parameter },
+      {
+        terms: service.terms,
+        termsHash,
+        publishedTermsHash,
+        registry: registryCheck ?? null,
+        expiresAt,
+        parameter: match.parameter,
+      },
     );
 
     // 3. The Payment Agent reads the terms (AI, cross-checked in code).
@@ -186,7 +204,10 @@ export class A2AOrchestrator {
           .filter((p) => p.id !== payment.id),
       },
     );
-    const final = withReadingIssues(decision, reading.issues, Boolean(option));
+    const final = withRegistryCheck(
+      withReadingIssues(decision, reading.issues, Boolean(option)),
+      registryCheck,
+    );
 
     const next =
       final.decision === 'approve'
@@ -287,4 +308,31 @@ function withReadingIssues(
     };
   }
   return { ...decision, checks };
+}
+
+/**
+ * The on-chain check of the seller also only tightens: a wallet or terms mismatch rejects,
+ * an unregistered seller or an unreachable registry needs the user's review.
+ */
+function withRegistryCheck(
+  decision: PolicyDecision,
+  check: SellerCheck | undefined,
+): PolicyDecision {
+  if (!check) return decision;
+  const passed = check.outcome === 'verified';
+  const checks = [
+    ...decision.checks,
+    { rule: 'seller_registered' as const, passed, reason: check.reason },
+  ];
+  if (passed) return { ...decision, checks };
+  if (check.outcome === 'mismatch' || decision.decision === 'reject') {
+    const summary =
+      decision.decision === 'reject' ? decision.summary : `Rejected: ${check.reason}.`;
+    return { decision: 'reject', checks, summary };
+  }
+  return {
+    decision: 'needs_human',
+    checks,
+    summary: `Needs your review: ${check.reason}.`,
+  };
 }

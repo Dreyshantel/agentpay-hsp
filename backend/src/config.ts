@@ -39,6 +39,11 @@ const EnvSchema = z.object({
     .string()
     .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
     .optional(),
+  // AgentRegistry on the same network; read from the deployments file unless set.
+  AGENT_REGISTRY_ADDRESS: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
+    .optional(),
 
   // Agent wallets (your Rabby addresses). Optional: they can also be set through the API.
   RESEARCH_AGENT_WALLET: z

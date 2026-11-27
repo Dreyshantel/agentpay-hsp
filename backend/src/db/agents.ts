@@ -106,6 +106,15 @@ export class AgentRepository {
     return this.get(id)!;
   }
 
+  /** Stores the latest AgentRegistry transaction for this agent. */
+  setOnchainTx(id: string, txHash: string, now = new Date()): Agent {
+    const result = this.db
+      .prepare('UPDATE agents SET onchain_tx_hash = ?, updated_at = ? WHERE id = ?')
+      .run(txHash, now.toISOString(), id);
+    if (result.changes === 0) throw new Error(`Unknown agent: ${id}`);
+    return this.get(id)!;
+  }
+
   createService(service: NewService, now = new Date()): Service {
     this.db
       .prepare(

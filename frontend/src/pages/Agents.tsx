@@ -1,9 +1,14 @@
 import { useState } from 'react';
-import { api, type Agent } from '../api.ts';
+import { api, type Agent, type RegistryInfo } from '../api.ts';
 import { describeError, Hex, Notice, useData } from '../lib.tsx';
 
 export function Agents() {
   const agents = useData(api.agents);
+  const registry = useData(api.registry);
+  const reload = () => {
+    agents.reload();
+    registry.reload();
+  };
   return (
     <div className="page">
       <h1>Agents</h1>
@@ -12,17 +17,54 @@ export function Agents() {
         settlement.
       </p>
       {agents.error && <Notice tone="bad">{agents.error}</Notice>}
+      {registry.data ? (
+        <p className="muted">
+          Identities and terms are published in AgentRegistry on {registry.data.network.name} at{' '}
+          <Hex
+            value={registry.data.address}
+            href={`${registry.data.network.explorer}/address/${registry.data.address}`}
+          />
+          . Before paying, the buyer checks the seller&apos;s wallet and terms against this record.
+        </p>
+      ) : (
+        registry.error && (
+          <Notice tone="info">On-chain registry unavailable: {registry.error}</Notice>
+        )
+      )}
       <div className="agent-grid">
         {agents.data?.map((agent) => (
-          <AgentPanel key={agent.id} agent={agent} onSaved={agents.reload} />
+          <AgentPanel key={agent.id} agent={agent} registry={registry.data} onSaved={reload} />
         ))}
       </div>
     </div>
   );
 }
 
-function AgentPanel({ agent, onSaved }: { agent: Agent; onSaved: () => void }) {
+function AgentPanel({
+  agent,
+  registry,
+  onSaved,
+}: {
+  agent: Agent;
+  registry: RegistryInfo | undefined;
+  onSaved: () => void;
+}) {
   const [editing, setEditing] = useState(false);
+  const [registering, setRegistering] = useState(false);
+  const onchain = registry?.agents.find((a) => a.agentId === agent.id);
+
+  async function register() {
+    setRegistering(true);
+    try {
+      await api.registerAgent(agent.id);
+      setError(undefined);
+      onSaved();
+    } catch (e) {
+      setError(describeError(e));
+    } finally {
+      setRegistering(false);
+    }
+  }
   const [wallet, setWallet] = useState(agent.walletAddress ?? '');
   const [error, setError] = useState<string>();
 
@@ -84,6 +126,39 @@ function AgentPanel({ agent, onSaved }: { agent: Agent; onSaved: () => void }) {
         </dd>
         <dt>Can</dt>
         <dd>{agent.capabilities.join(', ')}</dd>
+        {registry && (
+          <>
+            <dt>On-chain</dt>
+            <dd>
+              {onchain?.error ? (
+                <span className="warn">Could not read: {onchain.error}</span>
+              ) : onchain?.inSync ? (
+                <span className="status-on">Registered, wallet and terms match</span>
+              ) : (
+                <span className="warn">{onchain?.issues?.join('; ') ?? 'Unknown'}</span>
+              )}
+              {registry.writable && onchain && !onchain.error && !onchain.inSync && (
+                <button
+                  type="button"
+                  className="link"
+                  disabled={registering || !agent.walletAddress}
+                  onClick={() => void register()}
+                >
+                  {registering
+                    ? 'Sending…'
+                    : onchain.registered
+                      ? 'Update on-chain'
+                      : `Register on ${registry.network.name}`}
+                </button>
+              )}
+              {onchain?.expected && (
+                <div className="muted">
+                  Terms hash <Hex value={onchain.expected.termsHash} />
+                </div>
+              )}
+            </dd>
+          </>
+        )}
       </dl>
       {error && <Notice tone="bad">{error}</Notice>}
       {agent.services.length > 0 && (

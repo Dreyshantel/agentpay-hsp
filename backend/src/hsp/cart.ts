@@ -93,9 +93,12 @@ export function buildCartContents(input: CartInput): CartContents {
  * (keys sorted recursively, compact). Used only to cross-check what HSP returns.
  */
 export function canonicalCartHash(contents: unknown): string {
-  return createHash('sha256')
-    .update(JSON.stringify(sortKeys(contents)))
-    .digest('hex');
+  return createHash('sha256').update(canonicalJson(contents)).digest('hex');
+}
+
+/** Compact JSON with object keys sorted recursively (RFC 8785-style for our plain data). */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(sortKeys(value));
 }
 
 function sortKeys(value: unknown): unknown {

@@ -18,6 +18,34 @@ export default defineConfig({
       evmVersion: 'paris',
     },
   },
+  // HSK Chain explorers run Blockscout; source verification needs no API key there.
+  chainDescriptors: {
+    133: {
+      name: 'HSK Chain Testnet',
+      blockExplorers: {
+        blockscout: {
+          name: 'HSK Testnet Explorer',
+          url: 'https://testnet-explorer.hsk.xyz',
+          apiUrl: 'https://testnet-explorer.hsk.xyz/api',
+        },
+      },
+    },
+    177: {
+      name: 'HSK Chain',
+      blockExplorers: {
+        blockscout: {
+          name: 'HSK Blockscout',
+          url: 'https://hsk.blockscout.com',
+          apiUrl: 'https://hsk.blockscout.com/api',
+        },
+      },
+    },
+  },
+  verify: {
+    blockscout: { enabled: true },
+    // No Etherscan instance for HSK Chain; Sourcify stays on as a second, independent copy.
+    etherscan: { enabled: false },
+  },
   networks: {
     hskTestnet: {
       type: 'http',

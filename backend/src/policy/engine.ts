@@ -61,6 +61,7 @@ export type PolicyRule =
   | 'token_supported'
   | 'offer_not_expired'
   | 'not_duplicate'
+  | 'seller_registered'
   | 'human_review';
 
 export type PolicyCheck = { rule: PolicyRule; passed: boolean; reason: string };
