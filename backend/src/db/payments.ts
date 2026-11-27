@@ -238,12 +238,13 @@ export class PaymentRepository {
   recentByPayer(payerAgentId: string, sinceIso: string) {
     return this.db
       .prepare(
-        `SELECT payee_agent_id, service_id, amount_usd, created_at FROM payments
+        `SELECT id, payee_agent_id, service_id, amount_usd, created_at FROM payments
          WHERE payer_agent_id = ? AND created_at >= ?
            AND state NOT IN ('FAILED', 'CANCELLED', 'POLICY_REJECTED')`,
       )
       .all(payerAgentId, sinceIso)
       .map((row) => ({
+        id: String(row.id),
         payeeAgentId: String(row.payee_agent_id),
         serviceId: String(row.service_id),
         amountUsd: String(row.amount_usd),
