@@ -18,13 +18,27 @@ const EnvSchema = z.object({
   // Team name used for HSP attribution. Must never change once payments exist.
   HSP_MERCHANT_NAME: z.string().trim().min(1).optional(),
 
-  // Local AI
+  // AI provider: "openai-compatible" (Groq by default) or a local "ollama".
+  AI_PROVIDER: z.enum(['openai-compatible', 'ollama']).default('openai-compatible'),
+  AI_BASE_URL: z.url().default('https://api.groq.com/openai/v1'),
+  AI_MODEL: z.string().default('openai/gpt-oss-120b'),
+  AI_API_KEY: z.string().trim().min(1).optional(),
   OLLAMA_URL: z.url().default('http://127.0.0.1:11434'),
   OLLAMA_MODEL: z.string().default('qwen2.5:3b'),
 
   // HSK Chain
   HSK_TESTNET_RPC: z.url().default('https://testnet.hsk.xyz'),
   HSK_MAINNET_RPC: z.url().default('https://mainnet.hsk.xyz'),
+  // Used to verify settlements independently when HSP settles on Ethereum Sepolia.
+  SEPOLIA_RPC: z.url().default('https://ethereum-sepolia-rpc.publicnode.com'),
+
+  // Where SettlementLedger receipts are written. The address is read from
+  // contracts/deployments/<chainId>.json unless SETTLEMENT_LEDGER_ADDRESS is set.
+  LEDGER_NETWORK: z.enum(['testnet', 'mainnet']).default('testnet'),
+  SETTLEMENT_LEDGER_ADDRESS: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]{40}$/, 'must be a 0x-prefixed 20-byte address')
+    .optional(),
 
   // Agent wallets (your Rabby addresses). Optional: they can also be set through the API.
   RESEARCH_AGENT_WALLET: z

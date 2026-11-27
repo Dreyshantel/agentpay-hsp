@@ -3,7 +3,7 @@ import { loadConfig } from './config.ts';
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const app = buildApp(config);
+  const app = buildApp(config, { startPoller: true });
 
   // Close cleanly on Ctrl+C so open connections and (later) the database shut down properly.
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
