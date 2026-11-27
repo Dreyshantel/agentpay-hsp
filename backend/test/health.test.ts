@@ -1,11 +1,14 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/app.ts';
 import { loadConfig } from '../src/config.ts';
+import { openDatabase } from '../src/db/database.ts';
 
-const app = buildApp(loadConfig({ NODE_ENV: 'test' }));
+const db = openDatabase(':memory:');
+const app = buildApp(loadConfig({ NODE_ENV: 'test' }), { db });
 
 afterAll(async () => {
   await app.close();
+  db.close();
 });
 
 describe('GET /health', () => {
